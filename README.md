@@ -14,6 +14,17 @@ Run the focused automated tests with:
 mvn test
 ```
 
+Build the project without running tests with:
+
+```shell
+mvn package -DskipTests
+```
+
+This fallback is a service component rather than a standalone server or CLI.
+Construct `CourseOffering` in Java and call `enroll(learnerId, true/false)` and
+`drop(learnerId)`; the returned result records contain the operation status and
+promotion details.
+
 ## Behavior and assumptions
 
 - A positive fixed capacity is provided when `CourseOffering` is created.
@@ -32,5 +43,6 @@ mvn test
 ## Deliverables
 
 - [Design specification](DESIGN.md)
-- [AI prompt and use record](AI-USE-RECORD.md)
+- [AI prompt and use record](AI_USAGE.md)
+- [Acceptance traceability](TRACEABILITY.md)
 - [Limitations and follow-up risks](LIMITATIONS.md)

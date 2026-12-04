@@ -26,6 +26,12 @@ otherwise the learner is appended to the queue. A successful drop removes the
 enrolled learner and promotes the queue head in the same synchronized
 operation. The queue is therefore FIFO.
 
+Because prerequisite failure is rejected before queue insertion, an ineligible
+learner cannot become a waitlisted head. If a future persistent implementation
+allows eligibility to change after queue insertion, promotion must remove
+ineligible heads and continue to the next eligible learner in the same
+transaction.
+
 ## Concurrency and persistence
 
 This fallback is intentionally in-memory. Each offering synchronizes state

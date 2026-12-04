@@ -41,6 +41,17 @@ class CourseOfferingTest {
     }
 
     @Test
+    void rejectsDuplicateWaitlistRequestWithoutAddingAnotherEntry() {
+        var course = new CourseOffering(1);
+        course.enroll("alice", true);
+        assertEquals(EnrollmentResult.Status.WAITLISTED,
+                course.enroll("bob", true).status());
+        assertEquals(EnrollmentResult.Status.ALREADY_WAITLISTED,
+                course.enroll("bob", true).status());
+        assertEquals(1, course.waitlistedCount());
+    }
+
+    @Test
     void rejectsDuplicatesAndRepeatedDropsWithoutStateCorruption() {
         var course = new CourseOffering(1);
         assertEquals(EnrollmentResult.Status.ENROLLED, course.enroll("alice", true).status());
