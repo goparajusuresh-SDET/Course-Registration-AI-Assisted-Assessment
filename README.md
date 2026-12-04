@@ -1,48 +1,60 @@
-# Course Registration: AI-Assisted Assessment
+# Course Registration: Enrollment, Drop and FIFO Waitlist
 
-This repository implements the permitted minimal fallback for one course offering:
-enrollment, dropping, and FIFO waitlist promotion using an in-memory Java service.
+Java 17 / Maven, in-memory implementation for **one course offering**. No starter
+project was supplied (the provided repository was empty), so this uses the
+minimal service fallback permitted by the assessment.
 
-## Requirements
+## Prerequisites
 
-- Java 17+
+- JDK 17+
 - Maven 3.9+
 
-Run the focused automated tests with:
+## Build, test, run
 
 ```shell
-mvn test
+mvn package          # build and run tests
+mvn test             # run the automated tests only
+java -cp target/classes com.example.registration.Demo   # runnable walkthrough
 ```
 
-Build the project without running tests with:
+## Usage
 
-```shell
-mvn package -DskipTests
+```java
+Set<String> eligible = Set.of("alice", "bob", "carol");
+CourseOffering course = new CourseOffering(1, eligible::contains);
+course.enroll("alice");   // ENROLLED
+course.enroll("bob");     // WAITLISTED (course full)
+course.enroll("dave");    // PREREQUISITE_FAILED (never queued)
+course.enroll("bob");     // ALREADY_WAITLISTED
+course.drop("alice");     // DROPPED, promotedLearnerId=bob
+course.drop("alice");     // NOT_ENROLLED (no state change)
 ```
 
-This fallback is a service component rather than a standalone server or CLI.
-Construct `CourseOffering` in Java and call `enroll(learnerId, true/false)` and
-`drop(learnerId)`; the returned result records contain the operation status and
-promotion details.
+Expected `Demo` output:
 
-## Behavior and assumptions
+```text
+alice  -> ENROLLED
+bob    -> WAITLISTED
+carol  -> WAITLISTED
+dave   -> PREREQUISITE_FAILED
+bob(2) -> ALREADY_WAITLISTED
+drop alice -> DropResult[status=DROPPED, droppedLearnerId=alice, promotedLearnerId=bob, skippedLearnerIds=[]]
+drop alice -> NOT_ENROLLED
+waitlist   -> [carol]
+```
 
-- A positive fixed capacity is provided when `CourseOffering` is created.
-- A learner must satisfy the prerequisite supplied to `enroll`.
-- A prerequisite failure is rejected immediately and is never placed on the waitlist.
-- A learner can be enrolled or waitlisted only once.
-- When full, eligible learners join the tail of the FIFO queue.
-- Dropping an enrolled learner atomically promotes the queue head. Because
-  ineligible learners never enter the queue, the queue contains only eligible
-  learners.
-- Invalid learner IDs and repeated drops return explicit result statuses and do
-  not mutate state.
-- All state-changing operations are synchronized on the offering, preserving
-  capacity and membership invariants for concurrent callers.
+## Assumptions (summary; details in DESIGN.md)
 
-## Deliverables
+- Fixed capacity; one offering; one active enrollment-or-waitlist record per learner.
+- Eligibility is checked via an injected `PrerequisiteChecker`.
+- An ineligible learner can neither enroll nor join the waitlist.
+- Eligibility is re-checked at promotion. An ineligible waitlisted learner is
+  **skipped and removed from the waitlist**, then the next learner is checked.
+- Every operation is atomic (`synchronized` on the offering).
 
-- [Design specification](DESIGN.md)
-- [AI prompt and use record](AI_USAGE.md)
-- [Acceptance traceability](TRACEABILITY.md)
-- [Limitations and follow-up risks](LIMITATIONS.md)
+## Documents
+
+- [DESIGN.md](DESIGN.md) - design specification
+- [AI_USAGE.md](AI_USAGE.md) - AI prompt/use record and verification
+- [TRACEABILITY.md](TRACEABILITY.md) - acceptance criteria to code/tests
+- [LIMITATIONS.md](LIMITATIONS.md) - limitations and follow-up risks

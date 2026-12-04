@@ -1,46 +1,51 @@
 # AI-assisted engineering record
 
-## Tool used
+## Tool
 
-GitHub Copilot SDK in VS Code.
+GitHub Copilot (AI assistant in VS Code). No credentials or sensitive data were included in prompts.
 
-## Exact prompt and response summary
+## Prompts submitted (in order)
 
-The assessment requirements were provided in the attached course-registration
-brief. The implementation prompt asked for a Java 17/Maven in-memory service
-for one course offering, with prerequisite-aware enrollment, duplicate
-prevention, FIFO promotion, explicit results, focused tests, documentation,
-and atomic state transitions.
+1. "Hi, I have an AI assessment can you read the attachment..." with the assessment PDF attached.
+2. Starter-repo and workspace questions; the supplied starter repository was empty, so the
+   permitted in-memory Java fallback was chosen (language: Java).
+3. A detailed engineering brief (role, requirements, 16 required test scenarios,
+   DESIGN.md / AI_USAGE.md / README.md requirements) pasted by the candidate.
+4. "Can you read the course-registration assessment pdf again and make sure it should cover all
+   the AC and scope."
 
-The relevant generated approach was a small `CourseOffering` state machine
-with an enrolled set, FIFO queue, duplicate-tracking set, result records, and
-synchronized mutations. It proposed tests for capacity, full capacity,
-duplicates, FIFO promotion, prerequisite failure, invalid/repeated drops, and
-concurrent enrollment.
+## AI suggestions and decisions
 
-## Decisions and verification
+| Suggestion / output | Decision | Reason | Verification |
+|---|---|---|---|
+| In-memory single-offering service, sets + `ArrayDeque`, result records | Accepted | Matches the fallback allowed by the brief | Unit tests assert results and state |
+| `synchronized` methods for atomic check-and-mutate | Accepted | Simple, correct for one JVM | Concurrent enroll and concurrent same-learner drop tests |
+| First version: eligibility passed as a boolean at enroll time, no re-check at promotion | **Rejected after review** | Did not implement the "skip and remove ineligible waitlisted learner" policy or promotion eligibility check required by the brief/AC3-4 | Replaced by injected `PrerequisiteChecker`, re-checked in `drop`; tests for skip, skip-then-promote, all-ineligible |
+| Suggestions to add frontend/persistence/catalog/policy engine | Rejected | Out of scope | n/a |
+| README/DESIGN/TRACEABILITY drafts | Modified | Rewritten to match the final code (stale file names and policy text corrected; duplicate `AI-USE-RECORD.md` removed) | Manual review against code |
 
-| Suggestion | Decision | Reason and verification |
-|---|---|---|
-| Use an in-memory service for one offering | Accepted | Matches the fallback permitted by the brief; verified with Maven tests. |
-| Use sets plus an `ArrayDeque` | Accepted | Provides duplicate detection and FIFO ordering; verified by state assertions and promotion tests. |
-| Synchronize state-changing operations | Accepted | Makes check-and-mutate atomic within one JVM; verified by the concurrent enrollment test. |
-| Reject an ineligible learner before waitlisting | Modified | This is the documented policy, so every queued learner is eligible and promotion has no invalid head to skip. |
-| Add frontend, persistence, catalog, identity, or payment features | Rejected | Explicitly outside the assessment scope. |
+Files influenced by AI: all files under `src/`, `pom.xml`, `README.md`, `DESIGN.md`,
+`TRACEABILITY.md`, `LIMITATIONS.md`, `AI_USAGE.md`.
 
-## Files influenced
+## Independent review notes
 
-- `CourseOffering.java`, `EnrollmentResult.java`, and `DropResult.java`
-- `CourseOfferingTest.java`
-- `DESIGN.md`, `README.md`, and `LIMITATIONS.md`
+- Reviewer pass found the promotion-eligibility gap above (fixed).
+- Checked: prerequisite checker runs under the lock (documented); duplicate and
+  repeated-drop paths do not mutate state; promotion loop terminates.
 
-## Actual verification evidence
-
-Command executed:
+## Commands and actual results
 
 ```shell
 mvn test
 ```
 
-Latest result: **7 tests run, 0 failures, 0 errors, 0 skipped; BUILD SUCCESS**.
-No credentials, tokens, or sensitive project information were included.
+Result (this machine, Java 17+ / Maven): `Tests run: 17, Failures: 0, Errors: 0, Skipped: 0 - BUILD SUCCESS`.
+
+```shell
+java -cp target/classes com.example.registration.Demo
+```
+
+Produced the output shown in README.md.
+
+Not verified: behavior across multiple JVMs or with a persistent store (not implemented).
+Push to GitHub was blocked by a 403 permission error for the configured account at the time of writing.
